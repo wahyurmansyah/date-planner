@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#fff8f4">
+<title>Love Letter · Date Planner</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Quicksand:wght@400;500;600;700&family=Caveat:wght@500;600;700&display=swap');
+
+:root{
+  --paper:#fffaf5;--pink:#e9a2b2;--pink-soft:#f6dce2;--pink-mid:#d78291;
+  --pink-dark:#b95e70;--red:#c95f68;--ink:#51464a;--muted:#9b8588;
+  --gingham-a:#f5d6dc;--gingham-b:#eebfc9;--white:#fffefe;
+}
+
+*{box-sizing:border-box}
+
+html,body{width:100%;min-height:100%;margin:0}
+
+body{
+  min-height:100vh;overflow-x:hidden;display:grid;place-items:center;
+  padding:24px 14px;background:var(--paper);color:var(--ink);
+  font-family:'Quicksand',Arial,sans-serif;
+  background-image:
+    radial-gradient(circle at 16% 22%,rgba(237,168,184,.12),transparent 28%),
+    radial-gradient(circle at 85% 78%,rgba(237,168,184,.13),transparent 30%);
+}
+
+#heartField{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+
+.float-heart{
+  position:absolute;bottom:-35px;color:#d45f79;opacity:.78;line-height:1;
+  animation:riseHeart linear infinite;will-change:transform;
+  text-shadow:0 1px 5px rgba(201,95,120,.18)
+}
+
+@keyframes riseHeart{
+  0%{transform:translate3d(0,0,0) rotate(-10deg);opacity:0}
+  10%{opacity:.62}
+  85%{opacity:.5}
+  100%{transform:translate3d(34px,-125vh,0) rotate(28deg);opacity:0}
+}
+
+.app{
+  position:relative;z-index:1;width:min(100%,500px);
+  min-height:540px;display:grid;place-items:center
+}
+
+.stage{width:100%;display:none;place-items:center;animation:fadeIn .45s ease both}
+.stage.active{display:grid}
+
+@keyframes fadeIn{
+  from{opacity:0;transform:translateY(9px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+/* OPENING */
+
+.opening{
+  width:min(100%,390px);min-height:540px;display:flex;
+  flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:45px 20px 24px
+}
+
+.envelope-wrap{margin-top:15px;text-align:center;cursor:pointer;user-select:none}
+
+.envelope{
+  width:126px;height:95px;position:relative;margin:auto;
+  background:#fffdfb;border:2px solid #c98283;border-radius:5px;
+  box-shadow:0 5px 0 rgba(193,115,119,.10);overflow:hidden
+}
+
+.envelope:before{
+  content:"";position:absolute;inset:0;background:#eeb5bf;
+  clip-path:polygon(0 0,100% 0,50% 55%);z-index:2
+}
+
+.envelope:after{
+  content:"";position:absolute;left:0;right:0;bottom:-1px;height:70%;
+  background:#fffdfb;
+  clip-path:polygon(0 0,50% 62%,100% 0,100% 100%,0 100%);z-index:3
+}
+
+.envelope-heart{
+  position:absolute;z-index:4;top:34px;left:50%;
+  transform:translateX(-50%);font-size:19px;color:#c74754
+}
+
+.from-line{
+  margin-top:12px;font-family:'DM Mono',monospace;
+  font-size:11px;letter-spacing:.2px;color:#9d6268
+}
+
+.from-line span{color:#c75d6b}
+
+/* BUSUR DAN ANAK PANAH */
+
+.bow-wrap{
+  margin-top:74px;display:grid;place-items:center;
+  touch-action:none;cursor:grab;user-select:none;
+  -webkit-user-select:none
+}
+
+.bow-wrap:active{cursor:grabbing}
+
+.bow-svg{
+  width:155px;height:112px;overflow:visible;
+  transform-origin:90px 78px;
+  transition:transform .06s ease-out;
+  touch-action:none
+}
+
+.bow-limb{
+  fill:none;stroke:#b9873e;stroke-width:5;
+  stroke-linecap:round
+}
+
+.bow-string{
+  stroke:#a98252;stroke-width:1.7;fill:none;
+  transition:d .04s linear
+}
+
+/* Anak panah tegak di tengah lengkungan busur */
+.arrow-group{
+  transform-origin:90px 78px;
+  transform:translate(0,var(--draw-y,0px))
+}
+
+.arrow-shaft{
+  stroke:#b8874b;stroke-width:2.8;stroke-linecap:round
+}
+
+.arrow-head{fill:#c9565b}
+
+.arrow-feather{
+  stroke:#d27b81;stroke-width:2.3;stroke-linecap:round
+}
+
+.bow-wrap.pulling .bow-limb{stroke:#c69a58}
+
+.bow-wrap.fired .bow-svg{
+  animation:bowRecoil .22s ease-out
+}
+
+.bow-wrap.fired .arrow-group{
+  animation:arrowFlight .62s cubic-bezier(.15,.7,.25,1) forwards
+}
+
+@keyframes bowRecoil{
+  0%{scale:1}
+  45%{scale:.94 1}
+  100%{scale:1}
+}
+
+/* Anak panah melesat ke arah ujung panahnya */
+@keyframes arrowFlight{
+  0%{
+    transform:translate(0,var(--draw-y,0px));
+    opacity:1
+  }
+  100%{
+    transform:translate(0,calc(var(--draw-y,0px) - 460px));
+    opacity:0
+  }
+}
+
+.shoot-hint{
+  margin-top:16px;text-align:center;
+  font-family:'DM Mono',monospace;font-size:10px;
+  color:#a78d8a;letter-spacing:.1px
+}
+
+.shoot-hint span{color:#d27a85}
+
+.tap-envelope{margin-top:7px;font-size:10px;color:#b59c99;opacity:.8}
+
+/* KARTU PERTANYAAN */
+
+.retro-window{
+  width:min(100%,310px);padding:0 0 12px;border:2px solid #c77c7c;
+  border-radius:10px;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.19) 0 3px,transparent 3px 7px),
+             repeating-linear-gradient(90deg,#f3d0d7 0 6px,#eabac6 6px 12px);
+  box-shadow:0 9px 0 rgba(166,91,93,.13),0 14px 30px rgba(147,91,93,.10);
+  overflow:hidden
+}
+
+.window-bar{
+  height:33px;border-bottom:2px solid #c77c7c;
+  border-radius:7px 7px 0 0;background:#edbdc8;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 10px;color:#865159;
+  font:500 11px 'DM Mono',monospace;letter-spacing:1.2px
+}
+
+.window-controls{display:flex;gap:4px}
+
+.window-controls i{
+  width:11px;height:11px;display:block;border:1px solid #bd7b81;
+  background:#fff5f5;border-radius:2px;position:relative
+}
+
+.window-controls i:after{
+  content:"";position:absolute;left:2px;right:2px;top:4px;
+  border-top:1px solid #bd7b81
+}
+
+.window-hearts{
+  height:23px;background:rgba(255,255,255,.75);
+  display:flex;align-items:center;justify-content:center;
+  gap:9px;color:#bf6875;font-size:10px;
+  border-bottom:1px solid rgba(185,110,118,.25)
+}
+
+.window-content{padding:14px 16px 7px;text-align:center}
+
+.question-title{
+  font-size:16px;line-height:1.45;font-weight:600;
+  color:#57454a;margin:0 0 7px
+}
+
+.pixel-cat{
+  width:126px;height:116px;margin:1px auto 4px;
+  image-rendering:pixelated;display:block
+}
+
+.window-actions{
+  position:relative;min-height:43px;width:100%;
+  display:flex;align-items:center;justify-content:center;
+  gap:14px;overflow:hidden
+}
+
+.btn{
+  appearance:none;border:1px solid #b45d69;border-radius:999px;
+  background:#c86f7b;color:white;padding:9px 24px;min-height:35px;
+  font:700 12px 'Quicksand',sans-serif;cursor:pointer;
+  box-shadow:0 3px 0 #a95764;
+  transition:background .15s,transform .15s,box-shadow .15s
+}
+
+.btn:hover{background:#ba5d6b}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a95764}
+
+.btn.light{
+  background:#fffafa;color:#9c5965;border-color:#d49ba4;
+  box-shadow:0 3px 0 #d9b0b6
+}
+
+.btn.small{padding:7px 16px;min-height:30px;font-size:11px}
+
+.no-button{
+  background:#fffafa;color:#855a60;border-color:#c98a91;
+  box-shadow:0 3px 0 #d5a6aa;position:relative;z-index:2
+}
+
+.mini-note{font-family:'Caveat',cursive;font-size:16px;color:#a46d72;margin:5px 0 9px}
+.yay-title{font-family:'Caveat',cursive;font-weight:700;font-size:28px;color:#a64f5c;margin:0 0 3px}
+.yay-text{font-family:'Caveat',cursive;font-size:18px;color:#8f6469;line-height:1.2;margin:4px 0 12px}
+.yay-heart{position:relative}
+
+.yay-heart:after{
+  content:"♥";position:absolute;top:3px;right:66px;
+  color:#c85860;font-size:17px;transform:rotate(15deg)
+}
+
+/* PLANNER */
+
+.planner-window{width:min(100%,370px);padding-bottom:13px}
+.planner-window .window-bar{height:38px;font-size:12px}
+
+.planner-inner{
+  margin:11px 13px 0;background:rgba(255,255,255,.94);
+  border-radius:19px;min-height:310px;padding:19px 17px 17px;
+  text-align:center;box-shadow:inset 0 0 0 1px rgba(238,219,220,.6)
+}
+
+.step-kicker{font-family:'Caveat',cursive;font-size:17px;color:#a7797b;margin:0 0 1px}
+.step-title{font-family:'Caveat',cursive;font-weight:600;font-size:30px;line-height:1.02;color:#59484d;margin:0 0 13px}
+
+.step-back{
+  display:block;text-align:left;background:none;border:0;
+  padding:0 0 4px;color:#a58a8c;font-size:17px;cursor:pointer
+}
+
+.field{margin:10px 0;text-align:left}
+
+.field label{
+  display:block;font:500 9px 'DM Mono',monospace;
+  letter-spacing:1px;color:#a37b7f;margin:0 0 5px 3px
+}
+
+input,textarea{
+  width:100%;border:1px solid #ddcdd0;border-radius:12px;
+  background:#fff;color:#5e5053;outline:none;padding:10px 11px;
+  font:500 12px 'Quicksand',sans-serif
+}
+
+input:focus,textarea:focus{
+  border-color:#cb7c88;box-shadow:0 0 0 3px rgba(203,124,136,.12)
+}
+
+input[type=date],input[type=time]{color:#6d5c60;min-height:39px}
+
+.periods{display:flex;gap:8px;justify-content:flex-start;margin:9px 0 12px}
+
+.period{
+  border:0;border-radius:999px;background:#f5e9eb;color:#967b80;
+  padding:7px 14px;font:600 10px 'Quicksand',sans-serif;cursor:pointer
+}
+
+.period.active{background:#c86f7b;color:#fff;box-shadow:0 2px 0 #ad5966}
+
+.planner-next{width:145px;margin-top:12px}
+
+.activity-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px 5px;margin:14px 0 10px
+}
+
+.activity-option{
+  min-height:69px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:#716166;padding:6px 3px 5px;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:5px;cursor:pointer;
+  font:600 9px 'Quicksand',sans-serif;line-height:1.15
+}
+
+.activity-option .ico{font-size:20px;line-height:1.05;filter:grayscale(.35)}
+
+.activity-option.selected{
+  border-color:#d68d98;background:#fbe9ed;color:#a64f5d
+}
+
+.activity-option.selected .ico{filter:none}
+.custom-input{margin-top:8px}
+
+.dress-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:16px 0 8px}
+
+.dress-option{
+  border:1px solid transparent;border-radius:9px;
+  background:#fbf7f6;color:#746368;padding:9px 6px;
+  cursor:pointer;font:600 11px 'Quicksand',sans-serif
+}
+
+.dress-option.selected{background:#f8e5e9;border-color:#d38b96;color:#a64f5e}
+
+.dress-option:last-child{grid-column:1/-1;justify-self:center;min-width:110px}
+
+textarea{resize:vertical;min-height:48px}
+.note-input{margin-top:15px}
+.form-error{min-height:15px;font-size:10px;color:#c35e67;margin-top:5px}
+
+/* TIKET */
+
+.result-window{width:min(100%,370px);padding-bottom:13px}
+.result-title{font-family:'Caveat',cursive;font-size:31px;color:#5c484e;text-align:center;margin:12px 0 10px}
+
+.ticket-paper{
+  margin:0 15px;background:#fff;border-radius:17px;
+  padding:18px 17px 15px;text-align:left;
+  box-shadow:0 2px 5px rgba(123,83,87,.07)
+}
+
+.ticket-top{font:500 8px 'DM Mono',monospace;letter-spacing:1.5px;color:#9c8588}
+.ticket-heading{font:600 28px 'Caveat',cursive;color:#5b484c;margin:5px 0 12px}
+
+.ticket-detail{display:grid;grid-template-columns:20px 1fr;gap:8px;margin:10px 0;align-items:start}
+.ticket-icon{font-size:14px;padding-top:2px}
+.ticket-label{font:500 8px 'DM Mono',monospace;letter-spacing:1px;color:#a18b8e;margin-bottom:2px}
+.ticket-value{font:600 16px 'Caveat',cursive;color:#5a4b4f;line-height:1.18;overflow-wrap:anywhere}
+.ticket-quote{text-align:center;font:500 17px 'Caveat',cursive;color:#987d82;margin:16px 0 2px}
+.ticket-footer{font-size:9px;color:#a8878d;text-align:center;margin:9px 10px 10px}
+
+.ticket-buttons{display:flex;gap:8px;justify-content:center;padding:0 12px}
+
+.ticket-buttons .btn{
+  padding:8px 12px;flex:1;min-width:0;font-size:10px
+}
+
+.ticket-buttons .btn.light{background:#fff;color:#746166}
+
+.restart{
+  display:block;margin:9px auto 0;background:none;border:0;
+  color:#a17d83;font:600 10px 'Quicksand',sans-serif;
+  cursor:pointer;text-decoration:underline
+}
+
+@media(max-width:420px){
+  body{padding:14px 10px}
+  .app{min-height:500px}
+  .opening{min-height:500px;padding-top:35px}
+  .bow-wrap{margin-top:65px}
+  .planner-inner{margin-left:10px;margin-right:10px;padding-left:13px;padding-right:13px}
+  .step-title{font-size:28px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    scroll-behavior:auto!important
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="heartField" aria-hidden="true"></div>
+<div class="app">
+
+<!-- OPENING -->
+
+<section class="stage active" id="stage-open">
+  <div class="opening">
+
+    <div class="envelope-wrap" id="envelopeTap" title="Klik amplop">
+      <div class="envelope"><span class="envelope-heart">♥</span></div>
+      <div class="from-line"><span>♥</span> From <b id="fromName">Wahyu</b> For You <span>♥</span></div>
+    </div>
+
+    <div class="bow-wrap" id="bowArea" aria-label="Tarik dan lepaskan panah Cupid untuk membuka surat">
+      <svg class="bow-svg" viewBox="0 0 180 140" role="img" aria-label="Busur Cupid dengan anak panah">
+
+        <!-- Lengkungan busur -->
+        <path class="bow-limb" d="M20 78 Q90 -8 160 78"/>
+
+        <!-- Tali busur -->
+        <path class="bow-string" id="bowString" d="M20 78 L160 78"/>
+
+        <!-- Anak panah berada di tengah busur:
+             ujung panah di atas lengkungan,
+             pangkal panah bertemu tali busur -->
+        <g class="arrow-group" id="arrowGroup">
+
+          <!-- Batang anak panah -->
+          <line class="arrow-shaft" x1="90" y1="8" x2="90" y2="78"/>
+
+          <!-- Mata panah mengarah ke atas -->
+          <path class="arrow-head" d="M90 -5 L82 11 L90 7 L98 11 Z"/>
+
+          <!-- Bulu di pangkal anak panah -->
+          <path class="arrow-feather" d="M90 69 L80 76 M90 69 L100 76"/>
+
+        </g>
+
+      </svg>
+    </div>
+
+    <div class="shoot-hint">Aim &amp; release to shoot Cupid's arrow <span>♥</span></div>
+    <div class="tap-envelope">atau klik amplop untuk membuka surat</div>
+
+  </div>
+</section>
+
+<!-- QUESTION -->
+
+<section class="stage" id="stage-question">
+  <div class="retro-window">
+    <div class="window-bar"><span>PLEASE</span><span class="window-controls"><i></i><i></i><i></i></span></div>
+    <div class="window-hearts">♥ · ♥ · ♥</div>
+
+    <div class="window-content">
+      <p class="question-title">Mau jalan-jalan bareng<br>aku ga?</p>
+
+      <svg class="pixel-cat" viewBox="0 0 120 110" shape-rendering="crispEdges">
+        <g fill="#28252e">
+          <rect x="19" y="25" width="16" height="14"/><rect x="24" y="13" width="13" height="15"/>
+          <rect x="85" y="13" width="13" height="15"/><rect x="85" y="25" width="16" height="14"/>
+          <rect x="14" y="37" width="92" height="47"/><rect x="23" y="78" width="74" height="15"/>
+          <rect x="34" y="87" width="52" height="10"/>
+        </g>
+        <g fill="#f7f1ed">
+          <rect x="29" y="43" width="18" height="14"/><rect x="73" y="43" width="18" height="14"/>
+          <rect x="34" y="54" width="8" height="7"/><rect x="78" y="54" width="8" height="7"/>
+        </g>
+        <g fill="#28252e"><rect x="45" y="60" width="30" height="10"/><rect x="52" y="68" width="16" height="8"/></g>
+        <path fill="#d94b4b" d="M60 77 L51 68 L43 68 L39 74 L40 82 L60 99 L80 82 L81 74 L77 68 L69 68Z"/>
+        <rect x="55" y="60" width="10" height="5" fill="#efadb0"/>
+      </svg>
+
+      <div class="window-actions" id="questionActions">
+        <button class="btn" id="yesBtn">YES</button>
+        <button class="btn no-button" id="noBtn">NO</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- YAY -->
+
+<section class="stage" id="stage-yay">
+  <div class="retro-window">
+    <div class="window-bar"><span>PLEASE</span><span class="window-controls"><i></i><i></i><i></i></span></div>
+    <div class="window-hearts">♥ · ♥ · ♥</div>
+
+    <div class="window-content">
+      <div class="yay-title">Yayyy! ♡</div>
+
+      <div class="yay-heart">
+        <svg class="pixel-cat" viewBox="0 0 120 110" shape-rendering="crispEdges">
+          <g fill="#28252e">
+            <rect x="19" y="25" width="16" height="14"/><rect x="24" y="13" width="13" height="15"/>
+            <rect x="85" y="13" width="13" height="15"/><rect x="85" y="25" width="16" height="14"/>
+            <rect x="14" y="37" width="92" height="47"/><rect x="23" y="78" width="74" height="15"/>
+            <rect x="34" y="87" width="52" height="10"/>
+          </g>
+          <g fill="#f7f1ed"><rect x="29" y="43" width="18" height="14"/><rect x="73" y="43" width="18" height="14"/></g>
+          <path fill="#d94b4b" d="M60 77 L51 68 L43 68 L39 74 L40 82 L60 99 L80 82 L81 74 L77 68 L69 68Z"/>
+          <rect x="55" y="60" width="10" height="5" fill="#efadb0"/>
+        </svg>
+      </div>
+
+      <p class="yay-text">Yayyy! Kita jadi jalan bareng.<br>Semoga jadi hari yang menyenangkan ♡</p>
+      <button class="btn" id="startPlanner">Lanjut »</button>
+    </div>
+  </div>
+</section>
+
+<!-- DATE -->
+
+<section class="stage" id="stage-date">
+  <div class="retro-window planner-window">
+    <div class="window-bar"><span>DATE PLANNER</span><span class="window-controls"><i></i></span></div>
+
+    <div class="planner-inner">
+      <p class="step-kicker">tentukan waktu</p>
+      <h1 class="step-title">Kapan kamu free?</h1>
+
+      <div class="field">
+        <label for="dateInput">PILIH TANGGAL</label>
+        <input id="dateInput" type="date">
+      </div>
+
+      <div class="periods">
+        <button class="period" data-period="Siang" data-time="12:00">Siang</button>
+        <button class="period active" data-period="Sore" data-time="17:00">Sore</button>
+        <button class="period" data-period="Malam" data-time="19:00">Malam</button>
+      </div>
+
+      <div class="field">
+        <label for="timeInput">JAM</label>
+        <input id="timeInput" type="time" value="17:00">
+      </div>
+
+      <div class="form-error" id="dateError"></div>
+      <button class="btn planner-next" id="dateNext">Lanjutkan</button>
+    </div>
+  </div>
+</section>
+
+<!-- ACTIVITY -->
+
+<section class="stage" id="stage-activity">
+  <div class="retro-window planner-window">
+    <div class="window-bar"><span>DATE PLANNER</span><span class="window-controls"><i></i></span></div>
+
+    <div class="planner-inner">
+      <button class="step-back" id="backDate">←</button>
+      <p class="step-kicker">rencana kita</p>
+      <h1 class="step-title">Nanti kita ngapain?</h1>
+
+      <div class="activity-grid" id="activityGrid">
+        <button class="activity-option" data-activity="Makan malam"><span class="ico">🍽</span><span>Makan<br>malam</span></button>
+        <button class="activity-option" data-activity="Nonton film"><span class="ico">▣</span><span>Nonton<br>Film</span></button>
+        <button class="activity-option" data-activity="Jalan-jalan"><span class="ico">♧</span><span>Jalan-<br>jalan</span></button>
+        <button class="activity-option" data-activity="Main game"><span class="ico">🎮</span><span>Main<br>Game</span></button>
+        <button class="activity-option" data-activity="Belanja"><span class="ico">♧</span><span>Belanja</span></button>
+        <button class="activity-option" data-activity="Ngopi bareng"><span class="ico">☕</span><span>Ngopi<br>Bareng</span></button>
+        <button class="activity-option" data-activity="Melukis"><span class="ico">◉</span><span>Melukis</span></button>
+        <button class="activity-option" data-activity="Konser"><span class="ico">♫</span><span>Konser</span></button>
+      </div>
+
+      <input class="custom-input" id="customActivity" placeholder="Atau tulis ide kamu...">
+      <div class="form-error" id="activityError"></div>
+      <button class="btn planner-next" id="activityNext">Oke</button>
+    </div>
+  </div>
+</section>
+
+<!-- DRESS -->
+
+<section class="stage" id="stage-dress">
+  <div class="retro-window planner-window">
+    <div class="window-bar"><span>DATE PLANNER</span><span class="window-controls"><i></i></span></div>
+
+    <div class="planner-inner">
+      <button class="step-back" id="backActivity">←</button>
+      <p class="step-kicker">biar makin niat</p>
+      <h1 class="step-title">Dress code-nya?</h1>
+
+      <div class="dress-grid" id="dressGrid">
+        <button class="dress-option" data-dress="Casual">Casual</button>
+        <button class="dress-option" data-dress="Semi-Formal">Semi-Formal</button>
+        <button class="dress-option" data-dress="Couple Outfit">Couple Outfit</button>
+        <button class="dress-option" data-dress="Formal">Formal</button>
+        <button class="dress-option selected" data-dress="Bebas">Bebas</button>
+      </div>
+
+      <input class="custom-input" id="customDress" placeholder="atau tulis sendiri...">
+      <div class="form-error" id="dressError"></div>
+      <button class="btn planner-next" id="dressNext">Lanjut</button>
+    </div>
+  </div>
+</section>
+
+<!-- MESSAGE -->
+
+<section class="stage" id="stage-message">
+  <div class="retro-window planner-window">
+    <div class="window-bar"><span>DATE PLANNER</span><span class="window-controls"><i></i></span></div>
+
+    <div class="planner-inner">
+      <button class="step-back" id="backDress">←</button>
+      <p class="step-kicker">terakhir</p>
+      <h1 class="step-title" id="messageTitle">Ada pesan buat Wahyu?</h1>
+
+      <textarea class="note-input" id="messageInput" placeholder="Tulis pesan kamu di sini..."></textarea>
+      <div class="form-error" id="messageError"></div>
+      <button class="btn planner-next" id="makeTicket">Bikin tiketnya</button>
+    </div>
+  </div>
+</section>
+
+<!-- TICKET -->
+
+<section class="stage" id="stage-ticket">
+  <div class="retro-window result-window">
+    <div class="window-bar"><span>DATE PLANNER</span><span class="window-controls"><i></i></span></div>
+
+    <div class="result-title">Yeay, it's a date!</div>
+
+    <div class="ticket-paper" id="ticketPaper">
+      <div class="ticket-top">ADMIT TWO</div>
+      <div class="ticket-heading">Tiket kencan</div>
+
+      <div class="ticket-detail">
+        <div class="ticket-icon">♟</div>
+        <div><div class="ticket-label">DARI</div><div class="ticket-value" id="ticketFor">Wahyu</div></div>
+      </div>
+
+      <div class="ticket-detail">
+        <div class="ticket-icon">▦</div>
+        <div><div class="ticket-label">KAPAN</div><div class="ticket-value" id="ticketWhen">—</div></div>
+      </div>
+
+      <div class="ticket-detail">
+        <div class="ticket-icon">🟡</div>
+        <div><div class="ticket-label">ACARA</div><div class="ticket-value" id="ticketActivities">—</div></div>
+      </div>
+
+      <div class="ticket-detail">
+        <div class="ticket-icon">♟</div>
+        <div><div class="ticket-label">DRESS CODE</div><div class="ticket-value" id="ticketDress">—</div></div>
+      </div>
+
+      <div class="ticket-detail">
+        <div class="ticket-icon">☁</div>
+        <div><div class="ticket-label">PESAN</div><div class="ticket-value" id="ticketMessage">—</div></div>
+      </div>
+
+      <div class="ticket-quote">Would you like to go out with me?</div>
+    </div>
+
+    <div class="ticket-footer">Bagikan tiket ini ke orang yang akan pergi bersamamu ♡</div>
+
+    <div class="ticket-buttons">
+      <button class="btn" id="downloadTicket">⇩ Bagikan tiket</button>
+      <button class="btn light" id="whatsappTicket">Chat WhatsApp</button>
+    </div>
+
+    <button class="restart" id="restart">Buat ulang tiket</button>
+  </div>
+</section>
+
+</div>
+
+<script>
+const SENDER_NAME='Wahyu';
+const RECIPIENT_NAME='Wahyu';
+
+document.getElementById('fromName').textContent=SENDER_NAME;
+document.getElementById('messageTitle').textContent=`Ada pesan buat ${RECIPIENT_NAME}?`;
+document.getElementById('ticketFor').textContent=RECIPIENT_NAME;
+
+/* BACKGROUND LOVE */
+
+const heartField=document.getElementById('heartField');
+
+for(let i=0;i<42;i++){
+  const h=document.createElement('span');
+  h.className='float-heart';
+  h.textContent=Math.random()>.5?'♥':'♡';
+  h.style.left=(Math.random()*98)+'%';
+  h.style.bottom=(-10-Math.random()*35)+'px';
+  h.style.fontSize=(13+Math.random()*17)+'px';
+  h.style.animationDelay=(-Math.random()*15)+'s';
+  h.style.animationDuration=(6+Math.random()*8)+'s';
+  heartField.appendChild(h);
+}
+
+/* PINDAH HALAMAN */
+
+const stageIds=['open','question','yay','date','activity','dress','message','ticket'];
+
+function showStage(name){
+  stageIds.forEach(id=>{
+    document.getElementById('stage-'+id).classList.toggle('active',id===name);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* BUSUR DAN ANAK PANAH */
+
+const bowArea=document.getElementById('bowArea');
+const arrowGroup=document.getElementById('arrowGroup');
+const bowSvg=bowArea.querySelector('svg');
+const bowString=document.getElementById('bowString');
+
+let pulling=false;
+let fired=false;
+let aimAngle=0;
+let pullDistance=0;
+let startX=0;
+let startY=0;
+
+function updateDraw(){
+
+  // Tali busur tertarik ke belakang dari titik tengah
+  const stringPull=78+pullDistance*2;
+
+  bowString.setAttribute(
+    'd',
+    `M20 78 Q90 ${stringPull} 160 78`
+  );
+
+  // Pangkal anak panah tetap mengikuti titik tengah tali
+  arrowGroup.style.setProperty(
+    '--draw-y',
+    `${pullDistance}px`
+  );
+}
+
+function shootCupid(){
+
+  if(fired)return;
+
+  fired=true;
+  pulling=false;
+
+  bowArea.classList.remove('pulling');
+
+  // Arah panah mengikuti arah putaran busur
+  bowSvg.style.transform=`rotate(${aimAngle+90}deg)`;
+
+  // Lepaskan tali busur
+  bowString.setAttribute('d','M20 78 L160 78');
+
+  // Jalankan animasi tembakan
+  bowArea.classList.add('fired');
+
+  document.getElementById('envelopeTap').style.transform='scale(1.06)';
+  document.getElementById('envelopeTap').style.transition='transform .2s';
+
+  setTimeout(()=>{
+    showStage('question');
+  },760);
+}
+
+bowArea.addEventListener('pointerdown',e=>{
+
+  if(fired)return;
+
+  pulling=true;
+
+  startX=e.clientX;
+  startY=e.clientY;
+
+  bowArea.setPointerCapture(e.pointerId);
+  bowArea.classList.add('pulling');
+});
+
+bowArea.addEventListener('pointermove',e=>{
+
+  if(!pulling||fired)return;
+
+  const rect=bowSvg.getBoundingClientRect();
+
+  const cx=rect.left+rect.width/2;
+  const cy=rect.top+rect.height/2;
+
+  const dx=e.clientX-cx;
+  const dy=e.clientY-cy;
+
+  // Putaran busur dapat diarahkan ke seluruh sudut 360 derajat
+  aimAngle=Math.atan2(dy,dx)*180/Math.PI;
+
+  // Tarikan dihitung dari gerakan ke arah belakang
+  const dragY=e.clientY-startY;
+
+  pullDistance=Math.max(
+    0,
+    Math.min(34,dragY)
+  );
+
+  // Panah dan busur ikut berputar
+  bowSvg.style.transform=`rotate(${aimAngle+90}deg)`;
+
+  updateDraw();
+});
+
+function releaseBow(){
+
+  if(!pulling)return;
+
+  pulling=false;
+  shootCupid();
+}
+
+bowArea.addEventListener('pointerup',releaseBow);
+bowArea.addEventListener('pointercancel',releaseBow);
+
+bowArea.addEventListener('click',()=>{
+  if(!fired&&!pulling)shootCupid();
+});
+
+document.getElementById('envelopeTap').addEventListener('click',shootCupid);
+
+/* TOMBOL NO TETAP DI DALAM KARTU */
+
+const noBtn=document.getElementById('noBtn');
+const questionActions=document.getElementById('questionActions');
+
+function dodgeNo(){
+
+  const area=questionActions.getBoundingClientRect();
+  const btn=noBtn.getBoundingClientRect();
+
+  const maxX=Math.max(0,(area.width-btn.width)/2-12);
+  const x=(Math.random()*2-1)*maxX;
+
+  noBtn.style.transform=`translate(${x}px,0)`;
+}
+
+noBtn.addEventListener('pointerenter',dodgeNo);
+
+noBtn.addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  dodgeNo();
+});
+
+noBtn.addEventListener('click',e=>{
+  e.preventDefault();
+  dodgeNo();
+});
+
+document.getElementById('yesBtn').addEventListener('click',()=>{
+  showStage('yay');
+});
+
+document.getElementById('startPlanner').addEventListener('click',()=>{
+  showStage('date');
+});
+
+/* TANGGAL DAN WAKTU */
+
+const dateInput=document.getElementById('dateInput');
+const timeInput=document.getElementById('timeInput');
+
+document.querySelectorAll('.period').forEach(btn=>{
+
+  btn.addEventListener('click',()=>{
+
+    document.querySelectorAll('.period').forEach(b=>{
+      b.classList.remove('active');
+    });
+
+    btn.classList.add('active');
+    timeInput.value=btn.dataset.time;
+  });
+});
+
+timeInput.addEventListener('change',()=>{
+
+  const hour=Number(timeInput.value.split(':')[0]||0);
+  const period=hour<15?'Siang':hour<18?'Sore':'Malam';
+
+  document.querySelectorAll('.period').forEach(b=>{
+    b.classList.toggle('active',b.dataset.period===period);
+  });
+});
+
+document.getElementById('dateNext').addEventListener('click',()=>{
+
+  if(!dateInput.value){
+    document.getElementById('dateError').textContent='Pilih tanggal dulu, ya.';
+    return;
+  }
+
+  document.getElementById('dateError').textContent='';
+  showStage('activity');
+});
+
+/* PILIH KEGIATAN */
+
+const selectedActivities=new Set();
+
+document.querySelectorAll('.activity-option').forEach(btn=>{
+
+  btn.addEventListener('click',()=>{
+
+    const value=btn.dataset.activity;
+
+    if(selectedActivities.has(value)){
+      selectedActivities.delete(value);
+      btn.classList.remove('selected');
+    }else{
+      selectedActivities.add(value);
+      btn.classList.add('selected');
+    }
+  });
+});
+
+document.getElementById('activityNext').addEventListener('click',()=>{
+
+  const custom=document.getElementById('customActivity').value.trim();
+
+  if(selectedActivities.size===0&&!custom){
+    document.getElementById('activityError').textContent='Pilih minimal satu kegiatan atau tulis ide sendiri.';
+    return;
+  }
+
+  document.getElementById('activityError').textContent='';
+  showStage('dress');
+});
+
+/* DRESS CODE */
+
+let selectedDress='Bebas';
+
+document.querySelectorAll('.dress-option').forEach(btn=>{
+
+  btn.addEventListener('click',()=>{
+
+    selectedDress=btn.dataset.dress;
+
+    document.querySelectorAll('.dress-option').forEach(b=>{
+      b.classList.toggle('selected',b===btn);
+    });
+
+    document.getElementById('customDress').value='';
+  });
+});
+
+document.getElementById('customDress').addEventListener('input',()=>{
+
+  if(document.getElementById('customDress').value.trim()){
+
+    document.querySelectorAll('.dress-option').forEach(b=>{
+      b.classList.remove('selected');
+    });
+
+  }else{
+
+    document.querySelectorAll('.dress-option').forEach(b=>{
+      b.classList.toggle('selected',b.dataset.dress===selectedDress);
+    });
+  }
+});
+
+document.getElementById('dressNext').addEventListener('click',()=>{
+
+  if(!selectedDress&&!document.getElementById('customDress').value.trim()){
+    document.getElementById('dressError').textContent='Pilih dress code atau tulis sendiri.';
+    return;
+  }
+
+  document.getElementById('dressError').textContent='';
+  showStage('message');
+});
+
+/* TOMBOL KEMBALI */
+
+document.getElementById('backDate').addEventListener('click',()=>{
+  showStage('date');
+});
+
+document.getElementById('backActivity').addEventListener('click',()=>{
+  showStage('activity');
+});
+
+document.getElementById('backDress').addEventListener('click',()=>{
+  showStage('dress');
+});
+
+function formattedDate(value){
+
+  if(!value)return 'Belum ditentukan';
+
+  return new Date(value+'T00:00:00').toLocaleDateString('id-ID',{
+    weekday:'long',
+    day:'numeric',
+    month:'long',
+    year:'numeric'
+  });
+}
+
+function getActivities(){
+
+  const list=[...selectedActivities];
+  const custom=document.getElementById('customActivity').value.trim();
+
+  if(custom)list.push(custom);
+
+  return list.join(', ')||'—';
+}
+
+function getDress(){
+
+  return document.getElementById('customDress').value.trim()||selectedDress||'Bebas';
+}
+
+function getMessage(){
+
+  return document.getElementById('messageInput').value.trim()||'—';
+}
+
+/* BUAT TIKET */
+
+document.getElementById('makeTicket').addEventListener('click',()=>{
+
+  const date=dateInput.value;
+
+  if(!date){
+    document.getElementById('messageError').textContent='Tanggal belum dipilih. Kembali dan pilih tanggal dulu.';
+    return;
+  }
+
+  document.getElementById('messageError').textContent='';
+
+  const period=document.querySelector('.period.active')?.dataset.period||'';
+  const time=timeInput.value||'Belum ditentukan';
+
+  document.getElementById('ticketWhen').textContent=
+    `${formattedDate(date)} · ${period} · ${time}`;
+
+  document.getElementById('ticketActivities').textContent=getActivities();
+  document.getElementById('ticketDress').textContent=getDress();
+  document.getElementById('ticketMessage').textContent=getMessage();
+
+  showStage('ticket');
+});
+
+function ticketText(){
+
+  return `♡ TIKET KENCAN ♡
+Dari: ${SENDER_NAME}
+Kapan: ${document.getElementById('ticketWhen').textContent}
+Acara: ${document.getElementById('ticketActivities').textContent}
+Dress code: ${document.getElementById('ticketDress').textContent}
+Pesan: ${document.getElementById('ticketMessage').textContent}
+
+Would you like to go out with me?`;
+}
+
+/* GAMBAR TIKET PNG */
+
+function roundedRect(ctx,x,y,w,h,r){
+
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function wrapCanvasText(ctx,text,x,y,maxWidth,lineHeight,maxLines=4){
+
+  const words=String(text).split(/\s+/);
+  let line='',lines=0;
+
+  for(const word of words){
+
+    const test=line?line+' '+word:word;
+
+    if(ctx.measureText(test).width>maxWidth&&line){
+
+      ctx.fillText(line,x,y);
+      y+=lineHeight;
+      line=word;
+      lines++;
+
+      if(lines>=maxLines-1)break;
+
+    }else{
+
+      line=test;
+    }
+  }
+
+  if(line){
+    ctx.fillText(line,x,y);
+    y+=lineHeight;
+  }
+
+  return y;
+}
+
+function makeTicketPng(){
+
+  const canvas=document.createElement('canvas');
+
+  canvas.width=1000;
+  canvas.height=1300;
+
+  const ctx=canvas.getContext('2d');
+
+  ctx.fillStyle='#fffaf5';
+  ctx.fillRect(0,0,1000,1300);
+
+  for(let y=0;y<1300;y+=28){
+
+    for(let x=0;x<1000;x+=28){
+
+      ctx.fillStyle=((x/28+y/28)%2===0)
+        ?'rgba(237,185,196,.15)'
+        :'rgba(255,255,255,.2)';
+
+      ctx.fillRect(x,y,28,28);
+    }
+  }
+
+  roundedRect(ctx,115,55,770,1190,28);
+
+  ctx.fillStyle='#edc0ca';
+  ctx.fill();
+
+  ctx.lineWidth=7;
+  ctx.strokeStyle='#c77c7c';
+  ctx.stroke();
+
+  ctx.fillStyle='#87565f';
+  ctx.font='500 28px monospace';
+  ctx.fillText('DATE PLANNER',155,115);
+
+  ctx.textAlign='center';
+  ctx.fillStyle='#5d4850';
+  ctx.font='600 66px cursive';
+  ctx.fillText("Yeay, it's a date!",500,220);
+
+  roundedRect(ctx,165,270,670,845,42);
+
+  ctx.fillStyle='#fff';
+  ctx.fill();
+
+  ctx.textAlign='left';
+  ctx.fillStyle='#a28b8d';
+  ctx.font='24px monospace';
+  ctx.fillText('ADMIT TWO',220,335);
+
+  ctx.fillStyle='#5d4850';
+  ctx.font='600 58px cursive';
+  ctx.fillText('Tiket kencan',220,405);
+
+  const rows=[
+    ['DARI',SENDER_NAME],
+    ['KAPAN',document.getElementById('ticketWhen').textContent],
+    ['ACARA',document.getElementById('ticketActivities').textContent],
+    ['DRESS CODE',document.getElementById('ticketDress').textContent],
+    ['PESAN',document.getElementById('ticketMessage').textContent]
+  ];
+
+  let y=490;
+
+  for(const [label,value] of rows){
+
+    ctx.fillStyle='#a18b8e';
+    ctx.font='22px monospace';
+    ctx.fillText(label,220,y);
+
+    ctx.fillStyle='#5d4d51';
+    ctx.font='34px cursive';
+
+    y=wrapCanvasText(ctx,value,220,y+43,550,39,3)+28;
+  }
+
+  ctx.textAlign='center';
+  ctx.fillStyle='#9a7f85';
+  ctx.font='italic 34px cursive';
+  ctx.fillText('Would you like to go out with me?',500,1045);
+
+  ctx.fillStyle='#a8878d';
+  ctx.font='22px sans-serif';
+  ctx.fillText('Made with love ♥',500,1175);
+
+  return canvas;
+}
+
+document.getElementById('downloadTicket').addEventListener('click',()=>{
+
+  const canvas=makeTicketPng();
+
+  canvas.toBlob(blob=>{
+
+    if(!blob)return;
+
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+
+    a.href=url;
+    a.download=`Tiket_Kencan_${RECIPIENT_NAME.replace(/[^a-z0-9_-]/gi,'_')}.png`;
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
+
+  },'image/png');
+});
+
+document.getElementById('whatsappTicket').addEventListener('click',()=>{
+
+  window.open(
+    'https://wa.me/?text='+encodeURIComponent(ticketText()),
+    '_blank'
+  );
+});
+
+/* RESET WEBSITE */
+
+document.getElementById('restart').addEventListener('click',()=>{
+
+  fired=false;
+  pulling=false;
+  pullDistance=0;
+  aimAngle=0;
+
+  bowSvg.style.transform='';
+  arrowGroup.style.removeProperty('--draw-y');
+
+  bowString.setAttribute('d','M20 78 L160 78');
+
+  bowArea.classList.remove('fired','pulling');
+
+  arrowGroup.style.transform='';
+
+  selectedActivities.clear();
+
+  document.querySelectorAll('.activity-option').forEach(b=>{
+    b.classList.remove('selected');
+  });
+
+  document.getElementById('customActivity').value='';
+
+  selectedDress='Bebas';
+
+  document.querySelectorAll('.dress-option').forEach(b=>{
+    b.classList.toggle('selected',b.dataset.dress==='Bebas');
+  });
+
+  document.getElementById('customDress').value='';
+  document.getElementById('messageInput').value='';
+  document.getElementById('dateInput').value='';
+  document.getElementById('timeInput').value='17:00';
+
+  document.querySelectorAll('.period').forEach(b=>{
+    b.classList.toggle('active',b.dataset.period==='Sore');
+  });
+
+  noBtn.style.transform='';
+
+  showStage('open');
+});
+
+</script>
+</body>
+</html>
